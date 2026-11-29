@@ -1,16 +1,16 @@
 /**
  * Render or check a local env file from Bitwarden Secrets Manager.
  *
- *   npx tsx scripts/render-env-from-bws.ts > .env.local.new      # the rendered file on stdout
+ *   npx tsx scripts/render-env-from-bws.ts --out .env.local      # writes the file, owner-only (0600)
  *   npx tsx scripts/render-env-from-bws.ts --check .env.local    # names and match status only
  *   npx tsx scripts/render-env-from-bws.ts --template other.bws --check .env.local
  *
  * The template defaults to `.env.local.bws`. The Bitwarden access token comes from
  * BWS_ACCESS_TOKEN or ~/.config/bws/access-token and is passed only to the `bws` process.
- * Values go to stdout in render mode and nowhere else; --check prints variable names and statuses.
+ * Values go to the --out file (0600) and nowhere else; --check prints variable names and statuses.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,6 +26,7 @@ import {
 interface Args {
   template: string;
   check?: string;
+  out?: string;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -34,6 +35,7 @@ function parseArgs(argv: string[]): Args {
     const arg = argv[i];
     if (arg === '--template' && argv[i + 1]) args.template = argv[++i];
     else if (arg === '--check' && argv[i + 1]) args.check = argv[++i];
+    else if (arg === '--out' && argv[i + 1]) args.out = argv[++i];
     else throw new BwsTemplateError(`unknown argument: ${arg}`);
   }
   return args;
@@ -78,7 +80,12 @@ function main(): number {
     for (const { name, status } of results) process.stdout.write(`${name}\t${status}\n`);
     return results.every((result) => result.status === 'match') ? 0 : 1;
   }
-  process.stdout.write(renderBwsTemplate(template, lookup));
+  if (!args.out) throw new BwsTemplateError('name the file to write with --out, or compare one with --check');
+  // Render first, so a missing key leaves the existing file alone; owner-only from the start.
+  const rendered = renderBwsTemplate(template, lookup);
+  const temporary = `${args.out}.${process.pid}.tmp`;
+  writeFileSync(temporary, rendered, { mode: 0o600, flag: 'wx' });
+  renameSync(temporary, args.out);
   return 0;
 }
 

@@ -43,7 +43,7 @@ If you self-host applications with Coolify, you've probably felt the pain of con
 git clone https://github.com/cvsloane/infra-dashboard.git
 cd infra-dashboard
 cp .env.example .env.local  # Edit with your credentials
-# or, with Bitwarden access: npx tsx scripts/render-env-from-bws.ts > .env.local
+# or, with Bitwarden access: npx tsx scripts/render-env-from-bws.ts --out .env.local
 npm install
 npm run dev                 # http://localhost:3000
 ```
