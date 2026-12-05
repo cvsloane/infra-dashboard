@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, homelinux-ci]
 
     steps:
       - uses: actions/checkout@v6
@@ -51,7 +51,7 @@ jobs:
           PROMETHEUS_URL: http://localhost:9090
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Playwright smoke
         run: npm run test:e2e
